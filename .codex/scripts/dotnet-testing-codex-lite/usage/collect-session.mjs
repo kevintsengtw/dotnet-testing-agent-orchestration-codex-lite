@@ -38,11 +38,13 @@ export function extractSession(text, expectedId, { allowIncompleteTail = false }
     if (record.type === 'session_meta') {
       if (metadata || p.id !== expectedId) throw new Error('Session identity mismatch or duplicate metadata');
       // Deliberately exclude instructions, titles, cwd, credentials and conversation text.
+      const spawn = p.source?.subagent?.thread_spawn;
       metadata = { id: p.id, cliVersion: p.cli_version ?? null,
         source: typeof p.source === 'string' ? p.source : null,
         forkedFromId: p.forked_from_id ?? null,
-        parentThreadId: p.source?.subagent?.thread_spawn?.parent_thread_id ?? null,
-        agentPath: p.source?.subagent?.thread_spawn?.agent_path ?? null };
+        parentThreadId: spawn?.parent_thread_id ?? null,
+        agentPath: spawn?.agent_path ?? null,
+        agentRole: typeof spawn?.agent_role === 'string' ? spawn.agent_role : null };
     }
     if (record.type === 'turn_context') {
       events.push({ line: i + 1, type: 'turn_context', turnId: p.turn_id ?? null,

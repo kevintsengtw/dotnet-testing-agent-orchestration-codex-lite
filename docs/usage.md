@@ -86,6 +86,10 @@ codex -C 'C:\path\to\workspace' -c 'shell_environment_policy.set.NUGET_PACKAGES=
 `blocked` 時依組織允許的方式處理問題後，再從指定工作區重新執行；
 `skipped` 不要求先修好預檢，直接交由後續必要步驟判定。
 
+## v1.2.5 用量報告
+
+使用 GPT-6.2 Astra 或 GPT-6.2 Sol 的流程完成後，在用量報告按「按 Standard 模式換算」即可查看各代理與合計試算。每百萬未快取輸入／快取輸入／輸出，Astra 為 200／10／1,000 credits，Sol 為 50／2.5／250 credits（2026-11-21 查核）。[官方費率](https://learn.chatgpt.com/docs/pricing#token-rates)
+
 ## v1.2.4 交接與報告調整
 
 2026-10-29 補上 Author 交付前契約自檢與 Fact／Theory 方法映射，Main 直接沿用
@@ -256,7 +260,7 @@ r2 本機兩情境功能及模型條件通過，公司兩情境未執行；r1 �
 `.codex/scripts/dotnet-testing-codex-lite/gates/check-production-integrity.mjs`。
 每次使用新的 output 路徑，runner 會保留 TRX、Cobertura 與 production integrity 結果。
 
-升級至 v1.2.4 時須更新完整 Lite 部署資產，包含預檢腳本、Orchestrator skill 及既有的
+升級至 v1.2.5 時須更新完整 Lite 部署資產，包含預檢腳本、Orchestrator skill 及既有的
 `lib/process-runner.mjs`、`lib/repair-manifest.mjs` 與 `lib/workflow-control.mjs`，
 以及對應的角色與技能；只替換預檢腳本不足以涵蓋 Driver、gate、coverage 與用量查詢。
 若下游整合固定使用 Release archive，正式發布後應記錄新 Release 的 exact commit 與
@@ -429,7 +433,7 @@ CLI 退出的 `total=58,923` 等於主代理未快取輸入 54,846 加輸出 4,0
 2026-10-07 在 `C:/Temp/v1.2.2-gpt-6.1-sol-weather-acceptance/cli` 的獨立工作區，
 對 net10 `WeatherAlertService` 執行正式 Lite workflow（run
 `20261007062513-WeatherAlertService-0e36b915`）。本輪僅在驗證工作區將 Author／Verifier
-TOML 的模型改為 `gpt-6.1-sol`；Lab 的預設模型仍為 `gpt-6-sol`。
+TOML 的模型改為 `gpt-6.1-sol`。當時 Lab 的預設模型為 `gpt-6-sol`。
 
 Driver 找不到指定的 `author/initial.json`，以 `contract/fail` 結束；派遣紀錄的
 Author 結果路徑與 manifest 指定路徑一致，該檔確實不存在。測試程式檔已存在，

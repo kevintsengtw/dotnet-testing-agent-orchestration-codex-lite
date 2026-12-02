@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { bindAgent, assertPhaseAgent, assertManifestContext, writeCompletionReceipt, preserveTerminalEvidence, collectHandoff, finalDelivery } from "./lib/workflow-control.mjs";
-import { acquire } from "./usage/lifecycle.mjs";
+import { acquire, assertPlainPath, atomicJson } from "./usage/lifecycle.mjs";
 import { parseCobertura } from "./lib/cobertura.mjs";
 import { runProcess, processDetails, processFailure } from "./lib/process-runner.mjs";
 import {
@@ -32,6 +32,7 @@ function parseArgs(argv) {
     "bind-agent": ["--manifest", "--agent-id", "--dispatch-id"],
     advance: ["--manifest", "--agent-id", "--dispatch-id", "--completion"],
     handoff: ["--manifest"],
+    "read-dispatch": ["--payload", "--role"],
   };
   const seen = new Set();
   for (let index = 0; index < rest.length; index += 1) {
@@ -50,6 +51,8 @@ function parseArgs(argv) {
     else if (key === "--agent-id") result.agentId = value;
     else if (key === "--dispatch-id") result.dispatchId = value;
     else if (key === "--completion") result.completion = value;
+    else if (key === "--payload") result.payloadPath = value;
+    else if (key === "--role") result.role = value;
     else if (key === "--scenario") result.scenarios.push(value);
     else throw new Error(`未知參數: ${key}`);
     index += 1;
@@ -72,9 +75,13 @@ function defaultRunId(targetClass) {
   return `${timestamp}-${safeName(shortClass(targetClass))}-${suffix}`;
 }
 
+function jsonText(value) {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
 function writeJson(filePath, value, options = {}) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const text = `${JSON.stringify(value, null, 2)}\n`;
+  const text = jsonText(value);
   if (options.exclusive) fs.writeFileSync(filePath, text, { flag: "wx" });
   else fs.writeFileSync(filePath, text, "utf8");
 }
@@ -227,7 +234,7 @@ function manifestAction(manifest, role, mode) {
   const payloadPath = path.join(manifest.runRoot, "dispatch", `${role}-${mode}.json`);
   writeJson(payloadPath, action.payload, { exclusive: true });
   const phase = manifest.phases.at(-1);
-  return { ...action, payloadPath, dispatchId: phase.dispatchId, agentId: manifest.agentIds?.[role] ?? null };
+  return { ...action, payloadPath, message: `派遣檔：${payloadPath}`, dispatchId: phase.dispatchId, agentId: manifest.agentIds?.[role] ?? null };
 }
 
 function buildManifestAction(manifest, role, mode) {
@@ -322,6 +329,34 @@ function createPaths(testProjectPath, runId, targetClass) {
     result: path.join(runRoot, "result", "result.json"),
     resultMarkdown: path.join(runRoot, "result", "result.md"),
   };
+}
+
+function readDispatch({ payloadPath, role }) {
+  if (!payloadPath || !path.isAbsolute(payloadPath) || !["author", "verifier"].includes(role)) {
+    throw Error("read-dispatch 必須提供派遣檔絕對路徑與具名角色");
+  }
+  const file = assertPlainPath(payloadPath);
+  const relative = path.relative(fs.realpathSync(repoRoot), fs.realpathSync(file));
+  if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    throw Error("派遣檔必須位於目前工作區");
+  }
+  const manifestPath = assertPlainPath(path.join(path.dirname(file), "..", "run.json"));
+  const manifest = readJson(manifestPath);
+  const phase = manifest.phases.at(-1);
+  if (manifest.lifecycleStatus !== "running" || phase?.status !== "running" || phase.role !== role) {
+    throw Error("派遣檔角色不符合目前執行階段");
+  }
+  const paths = createPaths(manifest.testProjectPath, manifest.runId, manifest.targetClass);
+  const expected = path.join(paths.runRoot, "dispatch", `${phase.role}-${phase.mode}.json`);
+  if (path.relative(expected, file) || path.relative(paths.activeLock, manifest.paths.activeLock)) {
+    throw Error("派遣檔位置不符合目前執行階段");
+  }
+  assertManifestContext(manifest, manifestPath);
+  const payload = fs.readFileSync(file, "utf8");
+  if (payload !== jsonText(buildManifestAction(manifest, role, phase.mode).payload)) {
+    throw Error("派遣檔內容與 Driver 派遣資料不符");
+  }
+  return payload;
 }
 
 function start(args) {
@@ -744,6 +779,7 @@ function advance(args) {
 try {
   const args = parseArgs(process.argv.slice(2));
   if (args.command === "start") start(args);
+  else if (args.command === "read-dispatch") process.stdout.write(readDispatch(args));
   else if (["advance", "bind-agent"].includes(args.command)) {
     if (!args.manifest) throw Error("缺少 --manifest");
     const manifestPath = path.resolve(args.manifest);
@@ -755,13 +791,13 @@ try {
         assertManifestContext(manifest, manifestPath);
         const response = bindAgent(manifest, args);
         response.completionPath = writeCompletionReceipt(manifest);
-        writeJson(manifestPath, manifest);
+        atomicJson(manifestPath, manifest);
         console.log(JSON.stringify(response));
       }
     } finally { release(); }
   }
   else if (args.command === "handoff") process.stdout.write(collectHandoff(args.manifests));
-  else throw new Error("command 必須是 start、bind-agent、advance 或 handoff");
+  else throw new Error("command 必須是 start、bind-agent、read-dispatch、advance 或 handoff");
 } catch (error) {
   console.error(`lite-unit-workflow error: ${error.message}`);
   process.exitCode = 1;

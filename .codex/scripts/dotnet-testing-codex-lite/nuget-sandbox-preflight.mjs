@@ -33,7 +33,7 @@ function remediationFor(kind, details) {
       if (/\bNU(?:1101|1102)\b/i.test(output)) {
         advice.push("找不到所需套件或版本：核對套件識別碼、版本、NuGet.Config 的套件來源與 packageSourceMapping，以及既有快取是否包含所需套件。");
       }
-      if (/EACCES|EPERM|access (?:is )?denied|unauthorizedaccess|permission denied|存取.*拒絕|拒絕存取/i.test(output)) {
+      if (/EACCES|EPERM|access (?:is )?denied|access to the path [^\r\n]+ is denied|unauthorizedaccess|permission denied|存取.*拒絕|拒絕存取/i.test(output)) {
         advice.push("診斷包含存取拒絕：核對錯誤指出的來源、快取或專案輸出路徑及目前執行環境的存取權限。");
       }
       if (advice.length === 0) {

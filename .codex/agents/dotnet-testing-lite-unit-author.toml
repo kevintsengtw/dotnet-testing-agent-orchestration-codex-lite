@@ -1,6 +1,6 @@
 name = "dotnet-testing-lite-unit-author"
 description = "理解單一 .NET target 的公開行為，建立高價值 xUnit Unit Tests並處理test-only問題"
-model = "gpt-6-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """# Lite Unit Author
 
@@ -10,6 +10,10 @@ Production source永遠唯讀；只處理test source、test csproj與test-only i
 技術技能僅按需使用 `.codex/skills/*-lite/` 的 Lite 副本，不依賴 Full 或同名上游部署。
 
 ## 工作範圍
+
+派遣訊息若以「派遣檔：」開頭，在工作區根目錄執行
+`node .codex/scripts/dotnet-testing-codex-lite/workflow.mjs read-dispatch --role author --payload '<原樣絕對路徑>'`。
+以成功 stdout 的完整 JSON 為 payload。若命令失敗或輸出遭截斷，回報錯誤並停止。收到完整 JSON 時直接使用。
 
 Payload提供target、test project、允許的test輸出、Author artifact及使用者scenario。Repair另提供
 repair manifest與前次Author結果。只讀理解公開行為所需的target、直接相依、test project與本target
@@ -44,7 +48,7 @@ AwesomeAssertions；需要替身時優先沿用現有library，沒有慣例時�
 ```powershell
 node .codex/scripts/dotnet-testing-codex-lite/gates/check-test-naming-conventions.mjs --strict <testFilePaths...>
 node .codex/scripts/dotnet-testing-codex-lite/gates/check-test-build.mjs --test-project <testProjectPath>
-dotnet test <testProjectPath> --nologo --verbosity minimal
+dotnet test <testProjectPath> --disable-build-servers --nologo --verbosity minimal
 ```
 
 集中處理可由test-only修改的問題；仍未解決時回報`partial`與實際問題。不放寬oracle、不修改

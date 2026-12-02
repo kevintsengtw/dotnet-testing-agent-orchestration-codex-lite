@@ -7,6 +7,14 @@ Production 程式碼保持唯讀；需要補測時，最多進行一輪修正與
 本 repo 包含完整 Lite runtime、兩個專責 agent、所需 skills，以及 .NET 8／9／10
 空白測試練習專案。安裝與執行方式見下方說明。
 
+## v1.2.5 更新摘要
+
+用量網頁可依各代理記錄的 GPT-6.2 Astra 或 GPT-6.2 Sol 模型換算 Standard credits。每百萬未快取輸入／快取輸入／輸出，Astra 為 200／10／1,000 credits，Sol 為 50／2.5／250 credits。[官方費率](https://learn.chatgpt.com/docs/pricing#token-rates)
+
+Windows 的 Lite .NET 子程序會停用常駐 MSBuild 伺服器與共用編譯器，處理在 Codex 沙箱內還原或建置時寫入 `obj` 遭拒的情形。
+
+Author 與 Verifier 預設使用 GPT-6.2 Sol／`medium`。CLI 與 VS Code Extension 均已驗證兩個角色會套用各自的預設設定。[v1.2.5 完整變更](CHANGELOG.md#v125---2026-12-02)
+
 ## v1.2.4 更新摘要
 
 - **更清楚的還原診斷**：NuGet 預檢無法完成或還原失敗時，最後回覆直接列出專案、狀態、
@@ -38,12 +46,11 @@ Lite Orchestrator
 
 | Agent 設定 | 預設模型 | 推理強度 |
 | --- | --- | --- |
-| `.codex/agents/dotnet-testing-lite-unit-author.toml` | GPT-6 Sol（`gpt-6-sol`） | `medium` |
-| `.codex/agents/dotnet-testing-lite-unit-verifier.toml` | GPT-6 Sol（`gpt-6-sol`） | `medium` |
+| `.codex/agents/dotnet-testing-lite-unit-author.toml` | GPT-6.2 Sol（`gpt-6.2-sol`） | `medium` |
+| `.codex/agents/dotnet-testing-lite-unit-verifier.toml` | GPT-6.2 Sol（`gpt-6.2-sol`） | `medium` |
 
-這兩個 TOML 只指定 Author／Verifier 的預設值；主對話模型在 Codex 入口選擇。
-v1.2.4 的 Terra／Luna 驗收配置不會改寫部署預設值。需要採用其他模型時，調整對應
-TOML 的 `model` 與 `model_reasoning_effort`，並在主對話選用相同設定。
+主對話模型在 Codex 入口選擇。需要替 Author 或 Verifier 採用其他設定時，調整對應
+TOML 的 `model` 與 `model_reasoning_effort`。
 本版 gpt-5.6-luna、gpt-6-luna 驗收均使用 `max`；用量網頁保留實際 runtime 記錄。
 
 ## 使用方式
@@ -140,13 +147,13 @@ workflow；AutoFixture 只在複雜 object graph 時條件式使用。
 
 ## 獨立部署與升級
 
-升級至 v1.2.4 時，更新完整 Lite 部署單位：兩個 `.codex/agents/dotnet-testing-lite-unit-*.toml`、
+升級至 v1.2.5 時，更新完整 Lite 部署單位：兩個 `.codex/agents/dotnet-testing-lite-unit-*.toml`、
 Orchestrator skill、13 個 Unit skills，以及 `.codex/scripts/dotnet-testing-codex-lite/`。
-本次同時調整 Author、Orchestrator、Driver、報告與用量網頁，只替換預檢腳本會缺少其他修正。
+更新後產生的用量 HTML 即可使用新版費率。
 
 部署範圍為工作區；合併既有 `.codex/config.toml` 的必要欄位，保留自己的模型、套件與環境
 設定。原有明確代理 ID 交接介面仍可使用；預檢結果相容新增 `diagnosticSummary`，
-既有狀態與退出碼欄位保留。Author／Verifier 預設仍為 gpt-6-sol／medium。
+既有狀態與退出碼欄位保留。v1.2.5 的 Author／Verifier 預設為 `gpt-6.2-sol`／`medium`。
 
 既有 `.orchestrator/runs/` 與歷史用量 HTML 保留，不以新版費率回寫舊報告。
 舊 runtime 只清除能以基準雜湊辨識的檔案；外來檔案與外部 skills 保留。

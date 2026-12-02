@@ -11,6 +11,14 @@ import { measurementScope } from './scope-usage.mjs';
 
 const supportedRootSources = new Set(['cli', 'vscode']);
 
+function recordUsageDiagnostic(manifest, message) {
+  try {
+    fs.appendFileSync(path.join(manifest.runRoot, 'usage-diagnostics.log'), `${message}\n`, 'utf8');
+  } catch {
+    // Optional usage diagnostics must leave Driver responses intact.
+  }
+}
+
 export function appendUsageLink(manifest) {
   try {
     const directory = path.join(manifest.runRoot, 'usage');
@@ -34,7 +42,7 @@ export function appendUsageLink(manifest) {
     fs.appendFileSync(manifest.paths.resultMarkdown,
       `\n## 本回合用量網頁\n\n複製下列網址，貼到本機瀏覽器網址列開啟：\n\n\`\`\`text\n${url}\n\`\`\`\n\n統計包含本主代理回合的所有 workflow 與其他工作。同回合各報告共用一筆用量，不可相加；測試結果仍各自保留。背景量測須等本回合最後回覆完成才收尾；若頁面仍顯示等待，請稍後重新整理。不會自動開啟瀏覽器，也不需要 /exit。\n`);
   } catch (error) {
-    process.stderr.write(`無法附上用量網址（不影響測試判定）：${error.message}\n`);
+    recordUsageDiagnostic(manifest, `無法附上用量網址：${error.message}`);
   }
 }
 
@@ -94,13 +102,15 @@ export function startAutomaticUsage(manifest, env = process.env, launch = spawn,
     try {
       const child = launch(process.execPath, [path.join(import.meta.dirname, 'observer.mjs'), bindingPath],
         { detached: true, windowsHide: true, stdio: ['ignore', log, log], env });
-      child.on('error', error => { try { failed(error); } catch (failure) { process.stderr.write(failure.message + '\n'); } });
+      child.on('error', error => {
+        recordUsageDiagnostic(manifest, `Codex 自動用量啟動失敗：${error.message}`);
+        try { failed(error); } catch (failure) { recordUsageDiagnostic(manifest, failure.message); }
+      });
       if (child.pid) atomicJson(path.join(directory, 'launch-owner.json'), { pid: child.pid, host: os.hostname() });
       child.unref();
     } finally { fs.closeSync(log); }
-    process.stderr.write(`Codex 用量背景收集中；完成後結果：${path.join(directory, 'result.html')}\n`);
   } catch (error) {
-    try { failed(error); } catch (failure) { process.stderr.write(failure.message + '\n'); }
-    process.stderr.write(`Codex 自動用量未啟動（不影響測試流程）：${error.message}\n`);
+    try { failed(error); } catch (failure) { recordUsageDiagnostic(manifest, failure.message); }
+    recordUsageDiagnostic(manifest, `Codex 自動用量未啟動：${error.message}`);
   }
 }

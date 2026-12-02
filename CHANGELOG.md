@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+## [v1.2.5] - 2026-12-02
+
+- Lite Unit Author 與 Verifier 的預設模型改為 `gpt-6.2-sol`，推理強度為 `medium`。
+- 用量報告支援 GPT-6.2 Astra 與 GPT-6.2 Sol 的 Standard credit 換算。每百萬未快取輸入／快取輸入／輸出分別為 200／10／1,000 與 50／2.5／250 credits。[官方費率](https://learn.chatgpt.com/docs/pricing#token-rates)
+- Windows 的 Lite .NET 子程序停用常駐 MSBuild 伺服器，修正 .NET SDK 11 在 Codex 沙箱中還原時存取 `obj` 遭拒的問題。Author 自我測試停用建置伺服器。預檢保留原本的停止規則，並在診斷中辨識路徑存取遭拒。
+- Windows 的 Lite `dotnet` 子程序停用共用編譯器，避免 Codex CLI 沙箱內的建置在寫入 `obj` 下的 DLL 時發生 `CS2012`。
+- Driver 成功回傳的 action 保持純 JSON。用量診斷保存在 run 中，具名代理可透過單一派遣檔參照取得目前階段的完整 payload。
+- Lite 技能要求直接執行 Driver 啟動命令，避免 Windows CLI 的 PowerShell 輸出管線把背景用量觀測納入命令完成判定。
+- 用量報告在 Codex 未提供代理路徑時，依實際記錄的 Lite 角色顯示 Author 或 Verifier。
+
 ## [v1.2.4] - 2026-10-29
 
 本版於 2026-10-27 開始準備，調整與本機人工驗證於 2026-10-29 完成。

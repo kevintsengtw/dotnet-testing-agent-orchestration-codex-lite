@@ -100,7 +100,14 @@ node .codex/scripts/dotnet-testing-codex-lite/workflow.mjs handoff `
   --manifest <terminalManifestPath> [--manifest <anotherTerminalManifestPath> ...]
 ```
 
+把 `workflow.mjs start` 當成單獨的 `node` 命令直接執行，由工具接收輸出。Windows CLI
+若加上 `Tee-Object`、重新導向或輸出擷取包裝，工具可能等到背景用量觀測結束才回傳退出碼。
+需要保留證據時，使用 Driver 已寫入的 `run.json` 與派遣檔，保留原始工具結果。
+
 start／bind-agent／advance 的成功 stdout 是 action JSON；handoff 的 stdout 是完整 Markdown。
+確認該命令退出碼為 0 後才使用 action。若工具回傳執行中，輪詢同一個執行階段。
+若工具提供分開的串流，僅將 stdout 交給 JSON 解析器。
+若工具合併輸出且無法解析，保留原始輸出並回報，不重新執行已建立 run 的 start。
 bind-agent 的成功 JSON 會提供 completionPath，綁定該次 manifest／dispatch／agent。
 原樣保存這個路徑；每次 agent 明確完成後，用目前登記回傳的 completionPath 呼叫一次
 `advance`，不重新抄寫 ID。舊的 `--dispatch-id` 與 `--agent-id` 介面仍保留一致性驗證，
@@ -133,11 +140,12 @@ tests或run evidence。
 不得改用 `default`，也不得在派遣參數中覆蓋 `model` 或 `reasoning_effort`。若工具無法使用
 具名角色，停止並回報阻礙，不以其他模型完成本次 workflow。
 
-每個dispatch action提供`payloadPath`，內容是driver已保存的完整payload。Main以raw text讀取
-該檔，將讀取結果直接作為spawn／follow-up的message；不得從畫面重新抄寫payload、逐欄建立
-物件、縮短或重組任何path。Code-mode應把讀取工具回傳的完整文字直接傳給派遣工具，不經
-模型重新產生JSON。若讀取失敗或輸出遭截斷，停止派遣並回報錯誤，不自行補齊路徑。
-`payloadPath`只供Main讀取；Author／Verifier收到的是完整內容，不是要求它們自行找檔的提示。
+每個 dispatch action 提供 `message`，內容是 Driver 產生的單一派遣檔參照。將該欄位原樣作為
+spawn／follow-up 的訊息。工具只接受文字欄位時，也使用這條短訊息，送出前逐字核對。
+具名代理以 `read-dispatch` 讀取目前角色及階段的完整派遣內容。
+
+若既有工具可直接轉送讀取結果，仍可用完整 payload 作為訊息。以 raw text 讀取 `payloadPath`
+後直接轉送，保留所有欄位及路徑。若訊息或 payload 無法完整讀取，停止派遣並回報具體錯誤。
 
 每次 spawn 回傳後，原樣保存工具提供的 agent ID，以 action 的 dispatchId 立即呼叫
 `bind-agent`；成功後才等待該代理。repair／final 使用 action.agentId 對原代理 follow-up，

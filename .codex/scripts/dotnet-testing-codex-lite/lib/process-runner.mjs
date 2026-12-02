@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 
 const defaultLimit = 1024 * 1024; // Node spawnSync default; bytes per stream.
@@ -45,6 +46,15 @@ function captureParent(root, io) {
   return directory;
 }
 
+function windowsDotnetEnvironment(command, env) {
+  if (!/^dotnet(?:\.exe)?$/i.test(path.win32.basename(command))) return env;
+
+  // Keep MSBuild and the compiler in the current Windows sandbox.
+  const serverVariables = ['DOTNET_CLI_USE_MSBUILD_SERVER', 'USESHAREDCOMPILATION'];
+  const entries = Object.entries(env ?? process.env).filter(([key]) => !serverVariables.includes(key.toUpperCase()));
+  return { ...Object.fromEntries(entries), DOTNET_CLI_USE_MSBUILD_SERVER: '0', UseSharedCompilation: 'false' };
+}
+
 /** Synchronous, single invocation. Windows captures into files, never retries with pipes.
  * maxBuffer limits retained bytes per stream AFTER exit, not disk growth or execution time.
  * timeout retains spawnSync semantics, including no deadline when absent/zero.
@@ -73,7 +83,8 @@ export function runProcess(command, args, options = {},
       files.push({ stream, file, fd });
     }
     stage = 'spawn';
-    const spawned = spawn(command, args, { ...spawnOptions, stdio: ['ignore', files[0].fd, files[1].fd] });
+    const env = windowsDotnetEnvironment(command, spawnOptions.env);
+    const spawned = spawn(command, args, { ...spawnOptions, env, stdio: ['ignore', files[0].fd, files[1].fd] });
     result = { ...spawned, stdout: empty(), stderr: empty() };
   } catch (error) {
     if (stage === 'spawn') result.error = error; // Keep the original launch error object.

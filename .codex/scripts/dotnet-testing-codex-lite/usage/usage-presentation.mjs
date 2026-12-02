@@ -1,3 +1,8 @@
+const liteRoleLabels = new Map([
+  ['dotnet-testing-lite-unit-author', 'Author'],
+  ['dotnet-testing-lite-unit-verifier', 'Verifier'],
+]);
+
 // Presentation only; preserve the collected runtime fields in the evidence.
 export function usageRows(report, captures = []) {
   const groups = new Map();
@@ -13,8 +18,11 @@ export function usageRows(report, captures = []) {
       cached, output: sum('output_tokens'), total: sum('total_tokens'), requests: requests.length };
   };
   return [...[...groups].sort(([a], [b]) => a === report.rootThreadId ? -1 : b === report.rootThreadId ? 1 : a.localeCompare(b))
-    .map(([id, requests]) => row(id === report.rootThreadId ? '主代理' :
-      `子代理 ${captures.find(c => c.metadata.id === id)?.metadata.agentPath || id}`, requests, id)),
+    .map(([id, requests]) => {
+      const metadata = captures.find(c => c.metadata.id === id)?.metadata;
+      const name = metadata?.agentPath || liteRoleLabels.get(metadata?.agentRole) || id;
+      return row(id === report.rootThreadId ? '主代理' : `子代理 ${name}`, requests, id);
+    }),
     row(report.measurementScope?.kind === 'root-turn' ? '本回合共同合計（不可跨報告相加）' : '整個 workflow 合計', report.selectedRequests)];
 }
 
