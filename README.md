@@ -7,6 +7,13 @@ Production 程式碼保持唯讀；需要補測時，最多進行一輪修正與
 本 repo 包含完整 Lite runtime、兩個專責 agent、所需 skills，以及 .NET 8／9／10
 空白測試練習專案。安裝與執行方式見下方說明。
 
+## v1.2.6 更新摘要
+
+用量網頁新增 [GPT-6.3 Astra 的 Standard credits 試算](docs/usage.md#gpt-63-astra)。
+回合完成後，可逐一核對主代理、Author 與 Verifier 的模型、推理強度與用量。
+服務模式未記錄時，網頁會標示「Standard 前提試算」。兩個代理的預設模型與推理強度維持不變。
+[v1.2.6 完整變更](CHANGELOG.md#v126---2026-12-15)
+
 ## v1.2.5 更新摘要
 
 用量網頁可依各代理記錄的 GPT-6.2 Astra 或 GPT-6.2 Sol 模型換算 Standard credits。每百萬未快取輸入／快取輸入／輸出，Astra 為 200／10／1,000 credits，Sol 為 50／2.5／250 credits。[官方費率](https://learn.chatgpt.com/docs/pricing#token-rates)
@@ -113,6 +120,7 @@ Workflow 最後回覆會附上本機 HTML 網址，顯示主代理與子代理�
 
 展開「選用：依 Standard 官方費率換算 credit」，再按「按 Standard 模式換算」，
 即可查看各代理與合計試算。頁面列出實際模型、推理強度、服務模式、保存費率及公式。
+[GPT-6.3 Astra](docs/usage.md#gpt-63-astra) 的 Standard 費率為每百萬未快取輸入／快取輸入／輸出 **200／10／1,000 credits**。
 v1.2.4 收錄 gpt-6.1-terra 的費率為每百萬未快取輸入／快取／輸出 **25／1.25／125 credits**，
 查核日期為 2026-10-29；推理強度不另乘倍率。
 
@@ -147,13 +155,13 @@ workflow；AutoFixture 只在複雜 object graph 時條件式使用。
 
 ## 獨立部署與升級
 
-升級至 v1.2.5 時，更新完整 Lite 部署單位：兩個 `.codex/agents/dotnet-testing-lite-unit-*.toml`、
+升級至 v1.2.6 時，更新完整 Lite 部署單位：兩個 `.codex/agents/dotnet-testing-lite-unit-*.toml`、
 Orchestrator skill、13 個 Unit skills，以及 `.codex/scripts/dotnet-testing-codex-lite/`。
 更新後產生的用量 HTML 即可使用新版費率。
 
 部署範圍為工作區；合併既有 `.codex/config.toml` 的必要欄位，保留自己的模型、套件與環境
 設定。原有明確代理 ID 交接介面仍可使用；預檢結果相容新增 `diagnosticSummary`，
-既有狀態與退出碼欄位保留。v1.2.5 的 Author／Verifier 預設為 `gpt-6.2-sol`／`medium`。
+既有狀態與退出碼欄位保留。Author／Verifier 預設維持 `gpt-6.2-sol`／`medium`。
 
 既有 `.orchestrator/runs/` 與歷史用量 HTML 保留，不以新版費率回寫舊報告。
 舊 runtime 只清除能以基準雜湊辨識的檔案；外來檔案與外部 skills 保留。

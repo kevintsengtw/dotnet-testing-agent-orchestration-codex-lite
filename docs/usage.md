@@ -260,7 +260,7 @@ r2 本機兩情境功能及模型條件通過，公司兩情境未執行；r1 �
 `.codex/scripts/dotnet-testing-codex-lite/gates/check-production-integrity.mjs`。
 每次使用新的 output 路徑，runner 會保留 TRX、Cobertura 與 production integrity 結果。
 
-升級至 v1.2.5 時須更新完整 Lite 部署資產，包含預檢腳本、Orchestrator skill 及既有的
+升級至 v1.2.6 時須更新完整 Lite 部署資產，包含預檢腳本、Orchestrator skill 及既有的
 `lib/process-runner.mjs`、`lib/repair-manifest.mjs` 與 `lib/workflow-control.mjs`，
 以及對應的角色與技能；只替換預檢腳本不足以涵蓋 Driver、gate、coverage 與用量查詢。
 若下游整合固定使用 Release archive，正式發布後應記錄新 Release 的 exact commit 與
@@ -384,6 +384,20 @@ Author-result gate 會直接解析 `testFilePaths` 內的 `[Fact]`／`[Theory]`�
 3. 展開「選用：依 Standard 官方費率換算 credit」，查看 runtime 記錄的模型、推理強度與服務模式，再按「按 Standard 模式換算」。頁面會顯示各代理的公式與 workflow 合計。
 
 Credit 使用網頁標示查核日期的費率版本；它是參考試算，不代表帳戶實際扣抵。服務模式缺漏時按 Standard 前提試算並明示缺漏，不把未知模式當成已確認；資料不足或未完成時不提供完整 credit 合計。
+
+### GPT-6.3 Astra
+
+自 v1.2.6 起，新產生的用量網頁可依 GPT-6.3 Astra 的費率換算。歷史報告保留原本的費率。
+
+要讓三個角色都使用 `gpt-6.3-astra`，在工作區的 `.codex/agents/dotnet-testing-lite-unit-author.toml` 和
+`.codex/agents/dotnet-testing-lite-unit-verifier.toml` 分別設定 `model = "gpt-6.3-astra"`。
+若要以 `medium` 驗收，兩份檔案都保留 `model_reasoning_effort = "medium"`，再開啟新對話並選擇同一模型與強度。
+提示詞不會覆寫具名代理的設定。
+
+回合結束後，核對 `usage/result.json` 的 `creditGroups` 與 `usage/result.html` 的各角色明細。
+`model`、`effort` 及 `serviceTier` 來自執行時的 `turn_context`。
+GPT-6.3 Astra 的 Standard 試算為 `(uncached × 200 + cached × 10 + output × 1000) ÷ 1,000,000` credits。
+`uncached` 已扣除快取輸入，推理強度不另計倍率。
 
 ### v1.2.2 第一項 Windows 人工驗證
 

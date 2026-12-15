@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [v1.2.6] - 2026-12-15
+
+- Lite 用量網頁新增 GPT-6.3 Astra（`gpt-6.3-astra`）的 Standard credits 試算。每百萬 token 的未快取輸入為 200、快取輸入為 10、輸出為 1,000 credits。[官方費率](https://learn.chatgpt.com/docs/pricing#token-rates)
+- 可依主代理、Author 與 Verifier 實際記錄的模型和推理強度核對用量。服務模式未記錄時，網頁會標示「Standard 前提試算」。既有 HTML 報告保留原費率。
+- Author 與 Verifier 的預設設定維持 `gpt-6.2-sol`／`medium`。升級後如需使用 GPT-6.3 Astra，可在 Codex 選擇主對話模型，並在兩個代理各自的 TOML 指定模型。
+
 ## [v1.2.5] - 2026-12-02
 
 - Lite Unit Author 與 Verifier 的預設模型改為 `gpt-6.2-sol`，推理強度為 `medium`。

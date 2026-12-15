@@ -2,7 +2,7 @@
 
 ## 專案目標
 
-本 repo 提供 v1.2.3 自含式 .NET Unit Test Lite workflow。優先降低 agent context，並以
+本 repo 提供 v1.2.6 自含式 .NET Unit Test Lite workflow。優先降低 agent context，並以
 實測 line／branch coverage 最大化合理可測程式碼的覆蓋。
 
 ## 語言與風格
